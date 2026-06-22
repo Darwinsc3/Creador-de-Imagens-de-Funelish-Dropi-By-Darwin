@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de imágenes para funnels — Nano Banana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0A09;
+    --surface:#141312;
+    --surface-2:#1B1A18;
+    --line:#2E2C28;
+    --text:#F2EEE2;
+    --text-dim:#9A958A;
+    --accent:#8FE0A1;
+    --accent-ink:#0A0A09;
+    --accent-dim:#1B2A1E;
+    --err:#C2604E;
+    --err-dim:#2A1916;
+    --radius:5px;
+    --font-display:'Fraunces',serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.5;}
+  .app{max-width:1000px;margin:0 auto;padding:36px 20px 80px;}
+  header.top{margin-bottom:32px;border-bottom:1px solid var(--line);padding-bottom:26px;}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+  h1{font-family:var(--font-display);font-size:32px;font-weight:600;margin:0 0 10px;letter-spacing:-.01em;}
+  .sub{color:var(--text-dim);font-size:14.5px;max-width:680px;}
+  .pipeline{display:flex;gap:6px;margin-top:22px;flex-wrap:wrap;}
+  .pipeline span{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);border:1px solid var(--line);border-radius:999px;padding:5px 11px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px;}
+  .card[hidden]{display:none;}
+  .card-label{font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:.08em;margin-bottom:6px;}
+  .card h2{font-family:var(--font-display);font-size:20px;font-weight:600;margin:0 0 4px;}
+  .card p.hint{color:var(--text-dim);font-size:13.5px;margin:0 0 18px;}
+  label{display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:6px;margin-top:14px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=password],input[type=number],textarea,select{
+    width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;
+    color:var(--text);font-family:var(--font-body);font-size:14px;padding:10px 12px;resize:vertical;
+  }
+  input:focus,textarea:focus,select:focus{outline:1.5px solid var(--accent);outline-offset:1px;}
+  textarea{min-height:64px;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row > div{flex:1;min-width:200px;}
+  .btn{font-family:var(--font-mono);font-size:12.5px;letter-spacing:.03em;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:4px;cursor:pointer;transition:opacity .15s;}
+  .btn:hover{opacity:.85;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line);}
+  .btn.secondary:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.small{padding:7px 12px;font-size:11.5px;}
+  .keyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .keyrow input{flex:1;min-width:220px;}
+  .key-status{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);min-width:90px;}
+  .key-status.ok{color:var(--accent);}
+  .key-status.bad{color:var(--err);}
+  a.link{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent);}
+  a.link:hover{opacity:.85;}
+  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .status-line{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .status-line.err{color:var(--err);}
+  .status-line.ok{color:var(--accent);}
+  hr.sep{border:none;border-top:1px solid var(--line);margin:22px 0;}
+
+  /* reference images */
+  .ref-thumbs{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .ref-thumb{position:relative;width:72px;height:72px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface-2);}
+  .ref-thumb img{width:100%;height:100%;object-fit:cover;}
+  .ref-thumb button{position:absolute;top:2px;right:2px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:3px;font-size:10px;line-height:1;padding:1px 4px;cursor:pointer;}
+
+  /* color picker */
+  .colorrow{display:flex;gap:10px;align-items:center;}
+  input[type=color]{width:46px;height:38px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);cursor:pointer;}
+  .swatch-preset{width:22px;height:22px;border-radius:4px;border:1px solid var(--line);cursor:pointer;}
+  .swatch-presets{display:flex;gap:6px;margin-top:8px;}
+
+  /* pricing tiers */
+  .tier-table{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+  .tier-row{display:grid;grid-template-columns:34px 1fr 1fr 70px;gap:10px;align-items:center;}
+  .tier-row .tnum{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .tier-row .tpct{font-family:var(--font-mono);font-size:11.5px;color:var(--accent);text-align:right;}
+  @media (max-width:620px){.tier-row{grid-template-columns:24px 1fr 1fr;} .tier-row .tpct{grid-column:1/-1;text-align:left;}}
+
+  .research-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:6px;}
+  .research-grid .block{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:14px;}
+  .research-grid .block h3{font-size:12px;font-family:var(--font-mono);color:var(--text-dim);margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase;}
+  .research-grid .block p, .research-grid .block li{font-size:13.5px;margin:0;}
+  .research-grid .block ul{margin:0;padding-left:18px;}
+  .research-grid .block.full{grid-column:1/-1;}
+  .swatches{display:flex;gap:8px;margin-top:4px;}
+  .swatch{width:26px;height:26px;border-radius:4px;border:1px solid var(--line);}
+
+  .titulares-list{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+  .titulo-card{display:flex;gap:14px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:12px 14px;}
+  .titulo-card .tn{font-family:var(--font-display);font-size:20px;color:var(--accent);min-width:28px;}
+  .titulo-card .tt strong{font-family:var(--font-display);font-size:16px;display:block;margin-bottom:3px;}
+  .titulo-card .tt span{font-size:13px;color:var(--text-dim);}
+  .titulo-card button{margin-left:auto;flex-shrink:0;}
+
+  .tiktok-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .tiktok-row{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:10px 12px;}
+  .tiktok-row p{margin:0;flex:1;font-size:13.5px;}
+  .tiktok-row .charcount{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);white-space:nowrap;}
+
+  .pieces-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:8px;}
+  @media (max-width:700px){.pieces-grid{grid-template-columns:1fr;} .research-grid{grid-template-columns:1fr;}}
+  .piece{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:10px;}
+  .piece .ptitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .piece .ptitle strong{font-size:14px;font-family:var(--font-display);}
+  .ratio-badge{font-family:var(--font-mono);font-size:10.5px;color:var(--text-dim);border:1px solid var(--line);border-radius:4px;padding:2px 7px;white-space:nowrap;}
+  .piece textarea{min-height:90px;font-size:12px;font-family:var(--font-mono);}
+  .preview-row{display:flex;gap:14px;align-items:flex-start;}
+  .frame{background:var(--text);padding:6px;border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .frame.phone{width:118px;aspect-ratio:9/16;}
+  .frame.wide{width:220px;aspect-ratio:16/9;}
+  .frame img{width:100%;height:100%;object-fit:cover;display:block;border:1px solid var(--bg);}
+  .frame .empty{color:#0008;font-family:var(--font-mono);font-size:10px;text-align:center;padding:8px;}
+  .piece-actions{display:flex;gap:8px;flex-wrap:wrap;flex:1;flex-direction:column;}
+  .piece-status{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);}
+  .piece-status.err{color:var(--err);}
+  .piece-status.ok{color:var(--accent);}
+  a.dl{font-family:var(--font-mono);font-size:11px;color:var(--accent);text-decoration:none;border:1px solid var(--accent-dim);background:var(--accent-dim);padding:6px 10px;border-radius:4px;display:inline-block;}
+  a.dl.disabled{opacity:.35;pointer-events:none;color:var(--text-dim);border-color:var(--line);background:transparent;}
+  .autocrop-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-dim);margin-top:4px;}
+  .autocrop-row input[type=number]{width:64px;display:inline-block;}
+  .autocrop-row input[type=checkbox]{width:auto;}
+
+  .mode-toggle{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .mode-btn{font-family:var(--font-mono);font-size:12px;background:var(--surface-2);color:var(--text-dim);border:1px solid var(--line);border-radius:4px;padding:9px 14px;cursor:pointer;}
+  .mode-btn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);}
+  .only-manual{display:none;flex-direction:column;gap:6px;}
+  .only-api{display:block;}
+  body.mode-manual .only-api{display:none;}
+  body.mode-manual .only-manual{display:flex;}
+  .piece input[type=file]{font-size:11.5px;}
+
+  details.crop-tool summary{cursor:pointer;font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .crop-body{margin-top:16px;}
+  .crop-canvas-wrap{border:1px dashed var(--line);border-radius:4px;padding:14px;text-align:center;}
+  canvas{max-width:100%;border-radius:3px;}
+  input[type=range]{width:100%;}
+  input[type=file]{font-size:12.5px;color:var(--text-dim);}
+
+  footer.fine{margin-top:30px;color:var(--text-dim);font-size:12px;font-family:var(--font-mono);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="eyebrow">Herramienta de creativos · Nano Banana</div>
+    <h1>Generador de imágenes para funnels</h1>
+    <p class="sub">Pega tu clave de la API de Gemini, describe el producto, define los precios y la app hace el estudio de mercado, el copy de la página, los textos de TikTok y las 7 piezas visuales del funnel.</p>
+    <div class="pipeline">
+      <span>01 Clave</span><span>02 Producto</span><span>03 Precios</span><span>04 Estudio y copy</span><span>05 Imágenes</span><span>06 Recorte</span>
+    </div>
+  </header>
+
+  <!-- STEP 1: API KEY + MODEL -->
+  <section class="card">
+    <div class="card-label">01</div>
+    <h2>Conecta tu clave de Gemini</h2>
+    <p class="hint">Necesitas una API key de Google AI Studio (no es tu contraseña, no es un inicio de sesión). Se usa solo en tu navegador y no se guarda al recargar la página.
+      <br><a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Obtener clave en aistudio.google.com/apikey →</a>
+    </p>
+    <div class="keyrow">
+      <input type="password" id="apiKey" placeholder="Pega aquí tu API key de Gemini">
+      <button class="btn secondary small" id="btnVerify">Verificar</button>
+      <span class="key-status" id="keyStatus">sin verificar</span>
+    </div>
+    <hr class="sep">
+    <label for="imgModel">Modelo de imagen</label>
+    <select id="imgModel">
+      <option value="gemini-2.5-flash-image">Nano Banana — gratis (gemini-2.5-flash-image)</option>
+      <option value="gemini-3-pro-image-preview">Nano Banana Pro — de pago (gemini-3-pro-image-preview)</option>
+    </select>
+    <div id="sizeRow" style="display:none;margin-top:12px;">
+      <label for="imgSize">Resolución (solo Pro)</label>
+      <select id="imgSize">
+        <option value="1K">1K</option>
+        <option value="2K">2K</option>
+        <option value="4K">4K</option>
+      </select>
+    </div>
+    <p class="hint" style="margin-top:12px;margin-bottom:0;">Una suscripción pagada de la app de Gemini (AI Plus/Pro/Ultra) no incluye uso de la API: son cosas separadas. Para usar Nano Banana Pro por API necesitas habilitar facturación (tarjeta) en tu proyecto de Google AI Studio; ahí se cobra por imagen generada. Nano Banana normal (la opción gratis) te alcanza para la gran mayoría de estas piezas.</p>
+  </section>
+
+  <!-- STEP 2: PRODUCT -->
+  <section class="card">
+    <div class="card-label">02</div>
+    <h2>Datos del producto</h2>
+    <label for="prodName">Nombre del producto</label>
+    <input type="text" id="prodName" placeholder="Ej: Masajeador cervical inteligente">
+    <label for="prodDesc">Descripción / características / enlace de referencia</label>
+    <textarea id="prodDesc" placeholder="Pega aquí la descripción, beneficios, materiales, para quién es, o un enlace del producto"></textarea>
+    <label for="prodAudience">Público objetivo (opcional)</label>
+    <input type="text" id="prodAudience" placeholder="Ej: mujeres 30-50, oficinistas Ecuador">
+
+    <label>Imágenes de referencia del producto (mínimo 2, máximo 4)</label>
+    <p class="hint" style="margin:2px 0 8px;">Sube al menos 2 fotos reales del producto desde ángulos distintos. Con solo una foto, la IA tiende a repetir la misma pose en las 7 imágenes; con 2 o más, varía el ángulo entre piezas y el producto se ve más real.</p>
+    <input type="file" id="refImages" accept="image/*" multiple>
+    <div class="ref-thumbs" id="refThumbs"></div>
+
+    <hr class="sep">
+    <label>Color de fondo de la página</label>
+    <div class="colorrow">
+      <input type="color" id="pageBgColor" value="#F2EEE2">
+      <input type="text" id="pageBgHex" value="#F2EEE2" style="max-width:120px;">
+      <span class="hint" style="margin:0;">elige el color que ya tengas definido para esta página de tu funnel</span>
+    </div>
+  </section>
+
+  <!-- STEP 3: PRICING -->
+  <section class="card">
+    <div class="card-label">03</div>
+    <h2>Precios y niveles de oferta</h2>
+    <p class="hint">Define el precio normal por unidad y hasta 4 niveles de oferta (cantidad + precio). La app calcula el % de descuento de cada nivel para que la imagen de precio lo muestre correcto, sin que la IA tenga que adivinar la matemática.</p>
+    <label for="originalPrice">Precio original por unidad</label>
+    <input type="text" id="originalPrice" placeholder="Ej: $40.00">
+    <div class="tier-table" id="tierTable">
+      <div class="tier-row"><span class="tnum">1</span><input type="text" id="tierQty1" placeholder="Cantidad, ej: 1"><input type="text" id="tierPrice1" placeholder="Precio de esta oferta, ej: $35.00"><span class="tpct" id="tierPct1"></span></div>
+      <div class="tier-row"><span class="tnum">2</span><input type="text" id="tierQty2" placeholder="Cantidad, ej: 2"><input type="text" id="tierPrice2" placeholder="Precio de esta oferta, ej: $60.00"><span class="tpct" id="tierPct2"></span></div>
+      <div class="tier-row"><span class="tnum">3</span><input type="text" id="tierQty3" placeholder="Cantidad, ej: 3"><input type="text" id="tierPrice3" placeholder="Precio de esta oferta, ej: $80.00"><span class="tpct" id="tierPct3"></span></div>
+      <div class="tier-row"><span class="tnum">4</span><input type="text" id="tierQty4" placeholder="Cantidad, ej: 4"><input type="text" id="tierPrice4" placeholder="Precio de esta oferta, ej: $95.00"><span class="tpct" id="tierPct4"></span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnResearch">Generar estudio, copy y prompts</button>
+      <span class="status-line" id="researchStatus"></span>
+    </div>
+  </section>
+
+  <!-- STEP 4: RESEARCH + COPY -->
+  <section class="card" id="researchCard" hidden>
+    <div class="card-label">04</div>
+    <h2>Estudio de mercado</h2>
+    <div class="research-grid" id="researchGrid"></div>
+    <hr class="sep">
+    <h2>Títulos y subtítulos de la página</h2>
+    <p class="hint">5 piezas de copy en secuencia lógica para ir bajando por la página.</p>
+    <div class="titulares-list" id="titularesList"></div>
+    <hr class="sep">
+    <h2>Textos para TikTok Ads</h2>
+    <p class="hint">8 opciones, cada una de máximo 100 caracteres.</p>
+    <div class="tiktok-list" id="tiktokList"></div>
+  </section>
+
+  <!-- STEP 5: IMAGES -->
+  <section class="card" id="piecesCard" hidden>
+    <div class="card-label">05</div>
+    <h2>Las 7 piezas del funnel</h2>
+    <p class="hint">Elige cómo quieres generar las imágenes. Puedes editar cada prompt antes de usarlo en cualquiera de los dos modos.</p>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeApiBtn" onclick="setMode('api')">Automático con API</button>
+      <button class="mode-btn" id="modeManualBtn" onclick="setMode('manual')">Manual: copiar al chat de Gemini</button>
+    </div>
+
+    <div class="card" id="exportCard" hidden style="margin-top:14px;">
+      <label for="manualPlatform">Plataforma de destino</label>
+      <select id="manualPlatform">
+        <option value="gemini">Gemini (gemini.google.com)</option>
+        <option value="chatgpt">ChatGPT (chatgpt.com)</option>
+        <option value="metaai">Meta AI (meta.ai)</option>
+      </select>
+      <p class="hint" id="platformHint" style="margin:10px 0;"></p>
+      <textarea id="megaPrompt" readonly style="min-height:160px;font-family:var(--font-mono);font-size:12px;"></textarea>
+      <div class="actions">
+        <button class="btn secondary small" onclick="refreshMegaPrompt()">Actualizar prompt</button>
+        <button class="btn small" onclick="copyMegaPrompt(this)">Copiar prompt completo</button>
+        <a class="link" id="openPlatformLink" href="https://gemini.google.com/app" target="_blank" rel="noopener">Abrir gemini.google.com →</a>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:14px;">En modo API las imágenes no llevan el logo visible de Gemini (solo el sellado invisible SynthID, que no se ve ni afecta el uso). En modo manual, la plataforma que elijas suele dejar su logo, por eso el recorte automático viene activado al elegir ese modo. En los dos modos, cada imagen se reduce de peso automáticamente (achicada y convertida a WebP/JPEG) para que cargue rápido al subirla a tu sitio, recortes o no el margen.</p>
+    <div class="autocrop-row">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="autoCropEnable"> Recortar automáticamente el margen inferior</label>
+      <span>%:</span><input type="number" id="autoCropPct" min="0" max="30" value="6">
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnGenAll">Generar todas</button>
+      <span class="status-line" id="allStatus"></span>
+    </div>
+    <div class="pieces-grid" id="piecesGrid"></div>
+  </section>
+
+  <!-- STEP 6: CROP TOOL -->
+  <section class="card">
+    <div class="card-label">06 · opcional</div>
+    <details class="crop-tool">
+      <summary>Herramienta de recorte manual (para imágenes que descargaste desde la app de Gemini, con logo visible)</summary>
+      <div class="crop-body">
+        <p class="hint">Sube cualquier imagen y recórtala desde abajo. La descarga también sale achicada y comprimida (WebP/JPEG) para que cargue rápido en tu sitio. Todo ocurre en tu navegador, no se sube a ningún servidor.</p>
+        <input type="file" id="cropFile" accept="image/*">
+        <div class="crop-canvas-wrap" id="cropWrap" style="display:none;margin-top:12px;">
+          <canvas id="cropCanvas"></canvas>
+          <div style="margin-top:10px;">
+            <label for="cropSlider">Recortar desde abajo: <span id="cropPct">0</span>%</label>
+            <input type="range" id="cropSlider" min="0" max="40" value="0">
+          </div>
+          <div class="actions" style="margin-top:8px;">
+            <button class="btn secondary small" id="btnAutoCropOnce">Auto (6%)</button>
+            <a class="dl" id="cropDownload">Descargar recortada</a>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <footer class="fine">
+    Modelo de texto: gemini-2.5-flash · Modelo de imagen seleccionable arriba. El nivel gratuito de la API tiene límites diarios que Google ajusta con el tiempo — si ves errores 429, espera unos minutos y reintenta. Las reseñas generadas son ejemplos ilustrativos creados por IA, no compradores reales.
+  </footer>
+</div>
+
+<script>
+const TEXT_MODEL = 'gemini-2.5-flash';
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+
+const PIECES = [
+  {key:'cover',              promptKey:'cover',              label:'Portada',                                ratio:'9:16', frame:'phone'},
+  {key:'info_principal',     promptKey:'info_principal',     label:'Información principal',                  ratio:'9:16', frame:'phone'},
+  {key:'info_secundaria',    promptKey:'info_secundaria',    label:'Información secundaria',                 ratio:'9:16', frame:'phone'},
+  {key:'info_secundaria_v2', promptKey:'info_secundaria_v2', label:'Información secundaria (otro enfoque)',  ratio:'9:16', frame:'phone'},
+  {key:'precio_vertical',    promptKey:'precio',             label:'Precio — vertical',                      ratio:'9:16', frame:'phone'},
+  {key:'precio_horizontal',  promptKey:'precio',             label:'Precio — horizontal',                    ratio:'16:9', frame:'wide'},
+  {key:'reviews',            promptKey:'reviews',            label:'Reseñas estilo Amazon (ES)',             ratio:'9:16', frame:'phone'},
+];
+
+let researchData = null;
+let referenceImages = []; // {mimeType, data, name} — fotos reales del producto
+
+function apiKey(){ return document.getElementById('apiKey').value.trim(); }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function selectedModel(){ return document.getElementById('imgModel').value; }
+function selectedSize(){ return document.getElementById('imgSize').value; }
+
+document.getElementById('imgModel').addEventListener('change', function(e){
+  document.getElementById('sizeRow').style.display = (e.target.value === 'gemini-2.5-flash-image') ? 'none' : 'block';
+});
+
+// ---------- reference images ----------
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleRefFiles(fileList){
+  const room = 4 - referenceImages.length;
+  const files = Array.from(fileList).slice(0, room);
+  for(const f of files){
+    const dataUrl = await fileToDataUrl(f);
+    const comma = dataUrl.indexOf(',');
+    const meta = dataUrl.substring(0, comma);
+    const data = dataUrl.substring(comma+1);
+    const mimeMatch = meta.match(/data:(.*);base64/);
+    const mimeType = mimeMatch ? mimeMatch[1] : f.type;
+    referenceImages.push({mimeType, data, name:f.name});
+  }
+  renderRefThumbs();
+}
+
+function renderRefThumbs(){
+  const wrap = document.getElementById('refThumbs');
+  wrap.innerHTML = referenceImages.map((r,i)=>
+    `<div class="ref-thumb"><img src="data:${r.mimeType};base64,${r.data}" alt="${r.name}"><button onclick="removeRefImage(${i})">×</button></div>`
+  ).join('');
+}
+
+function removeRefImage(i){
+  referenceImages.splice(i,1);
+  renderRefThumbs();
+}
+
+document.getElementById('refImages').addEventListener('change', function(e){
+  handleRefFiles(e.target.files);
+  e.target.value = '';
+});
+
+function refParts(){
+  return referenceImages.map(r => ({ inlineData: { mimeType: r.mimeType, data: r.data } }));
+}
+
+// ---------- background color picker sync ----------
+document.getElementById('pageBgColor').addEventListener('input', function(e){
+  document.getElementById('pageBgHex').value = e.target.value;
+});
+document.getElementById('pageBgHex').addEventListener('input', function(e){
+  if(/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) document.getElementById('pageBgColor').value = e.target.value;
+});
+
+// ---------- pricing tiers ----------
+function parseMoney(str){
+  if(!str) return NaN;
+  const cleaned = str.replace(/[^0-9.,]/g,'').replace(',', '.');
+  return parseFloat(cleaned);
+}
+
+function updateTierPreview(){
+  const original = parseMoney(document.getElementById('originalPrice').value);
+  for(let i=1;i<=4;i++){
+    const qty = parseFloat(document.getElementById('tierQty'+i).value);
+    const price = parseMoney(document.getElementById('tierPrice'+i).value);
+    const pctEl = document.getElementById('tierPct'+i);
+    if(!isNaN(original) && !isNaN(qty) && !isNaN(price) && qty>0 && original>0){
+      const full = original*qty;
+      const pct = Math.round((1 - price/full)*100);
+      pctEl.textContent = pct > 0 ? ('-' + pct + '%') : '';
+    } else {
+      pctEl.textContent = '';
+    }
+  }
+}
+['originalPrice','tierQty1','tierPrice1','tierQty2','tierPrice2','tierQty3','tierPrice3','tierQty4','tierPrice4']
+  .forEach(id => document.getElementById(id).addEventListener('input', updateTierPreview));
+
+function buildPriceSummary(){
+  const originalRaw = document.getElementById('originalPrice').value.trim();
+  const original = parseMoney(originalRaw);
+  const lines = [];
+  for(let i=1;i<=4;i++){
+    const qtyRaw = document.getElementById('tierQty'+i).value.trim();
+    const priceRaw = document.getElementById('tierPrice'+i).value.trim();
+    if(!qtyRaw || !priceRaw) continue;
+    const qty = parseFloat(qtyRaw);
+    const price = parseMoney(priceRaw);
+    let line = `Nivel ${i}: ${qtyRaw} unidad(es) por ${priceRaw}`;
+    if(!isNaN(original) && !isNaN(qty) && !isNaN(price) && qty>0 && original>0){
+      const full = original*qty;
+      const pct = Math.round((1 - price/full)*100);
+      if(pct>0) line += ` (precio normal sin oferta: $${full.toFixed(2)}, ahorras ${pct}%)`;
+    }
+    lines.push(line);
+  }
+  let summary = originalRaw ? `Precio original por unidad: ${originalRaw}.\n` : '';
+  summary += lines.length ? ('Niveles de oferta (estos cálculos ya están hechos y son correctos, no los recalcules, transcríbelos tal cual):\n' + lines.join('\n')) : 'No se definieron niveles de oferta; usa el precio original como referencia.';
+  return summary;
+}
+
+// ---------- gemini calls ----------
+async function callGemini(model, body){
+  const res = await fetch(API_BASE + model + ':generateContent', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'x-goog-api-key': apiKey() },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if(!res.ok){
+    const msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function verifyKey(){
+  const statusEl = document.getElementById('keyStatus');
+  if(!apiKey()){ statusEl.textContent='falta la clave'; statusEl.className='key-status bad'; return; }
+  statusEl.textContent='verificando…'; statusEl.className='key-status';
+  try{
+    await callGemini(TEXT_MODEL, { contents:[{role:'user',parts:[{text:'Responde solo con la palabra OK'}]}] });
+    statusEl.textContent='clave válida ✓'; statusEl.className='key-status ok';
+  }catch(e){
+    statusEl.textContent='error: ' + e.message; statusEl.className='key-status bad';
+  }
+}
+
+function researchPrompt(name, desc, audience, bgColor, hasRefImages){
+  return `Eres un estratega de marketing especializado en funnels de venta (estilo ecommerce/dropshipping) dirigidos a Ecuador y Latinoamérica.
+
+PRODUCTO: ${name}
+DESCRIPCIÓN: ${desc}
+PÚBLICO (si se indicó): ${audience || 'inférelo tú mismo a partir del producto'}
+COLOR DE FONDO DE LA PÁGINA: ${bgColor}
+
+${hasRefImages ? 'Se adjuntan una o más fotos reales del producto: básate en lo que ves para que el contenido sea coherente con el producto real.' : 'No se adjuntaron fotos del producto: básate solo en la descripción dada.'}
+
+Devuelve SOLO un objeto JSON válido (sin texto adicional, sin markdown, sin backticks) con esta forma exacta:
+
+{
+ "estudio": {
+   "publico_objetivo": "",
+   "dolor_principal": "",
+   "beneficios_clave": ["","","",""],
+   "objeciones_comunes": ["","",""],
+   "gancho_principal": "",
+   "tono_visual": "",
+   "paleta_hex": ["","","",""]
+ },
+ "contenido_imagenes": {
+   "beneficios_principales": [
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""}
+   ],
+   "items_secundarios": [
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""},
+     {"icono":"","titulo":"","descripcion":""}
+   ],
+   "pasos_secundarios_v2": [
+     {"titulo":"","descripcion":""},
+     {"titulo":"","descripcion":""},
+     {"titulo":"","descripcion":""}
+   ],
+   "reviews": [
+     {"nombre":"","comentario":""},
+     {"nombre":"","comentario":""},
+     {"nombre":"","comentario":""},
+     {"nombre":"","comentario":""}
+   ]
+ },
+ "titulares": [
+   {"titulo":"","subtitulo":""},
+   {"titulo":"","subtitulo":""},
+   {"titulo":"","subtitulo":""},
+   {"titulo":"","subtitulo":""},
+   {"titulo":"","subtitulo":""}
+ ],
+ "tiktok_textos": ["","","","","","","",""]
+}
+
+Instrucciones para "contenido_imagenes" — IMPORTANTE: estos textos se van a insertar dentro de plantillas visuales que YA ESTÁN DISEÑADAS Y FIJAS, así que deben ser frases CORTAS y concretas, no redacción larga ni descripciones de diseño:
+  - "beneficios_principales": 6 beneficios clave del producto. "icono" es UNA SOLA PALABRA EN INGLÉS de un ícono simple y reconocible para ese beneficio (ej: "heart", "brain", "shield", "clock", "leaf", "muscle"). "titulo" corto en mayúsculas (2-4 palabras). "descripcion" una frase de máximo 8 palabras.
+  - "items_secundarios": otros 6 beneficios o características DISTINTOS a los de "beneficios_principales" (no los repitas). Mismo formato.
+  - "pasos_secundarios_v2": 3 pasos de "cómo se usa" o "cómo funciona" el producto, en orden. "titulo" corto (2-4 palabras), "descripcion" una frase de máximo 10 palabras.
+  - "reviews": 4 reseñas inventadas pero creíbles. "nombre" un nombre completo que suene ecuatoriano real y variado (sierra, costa, distintas edades). "comentario" 1-2 frases cortas y creíbles sobre el producto.
+
+Instrucciones para "titulares": 5 pares de título + subtítulo en español, en una secuencia lógica de página (1. gancho/atención, 2. el problema, 3. la solución/beneficio principal, 4. diferenciador o cómo funciona, 5. urgencia/llamado a la acción). Títulos llamativos y cortos, subtítulos que aterricen el beneficio de forma fácil de leer.
+
+Instrucciones para "tiktok_textos": 8 textos publicitarios en español, cada uno de MÁXIMO 100 caracteres (cuenta los caracteres), variados en ángulo (urgencia, beneficio directo, curiosidad, prueba social, problema-solución, oferta), que vendan el producto.`;
+}
+
+async function runResearch(){
+  const name = document.getElementById('prodName').value.trim();
+  const desc = document.getElementById('prodDesc').value.trim();
+  const audience = document.getElementById('prodAudience').value.trim();
+  const bgColor = document.getElementById('pageBgHex').value.trim();
+  const statusEl = document.getElementById('researchStatus');
+
+  if(!apiKey()){ statusEl.textContent='Falta la API key (paso 01).'; statusEl.className='status-line err'; return; }
+  if(!name || !desc){ statusEl.textContent='Completa al menos nombre y descripción.'; statusEl.className='status-line err'; return; }
+  if(referenceImages.length < 2){ statusEl.textContent='Sube al menos 2 fotos de referencia del producto (paso 02), desde ángulos distintos.'; statusEl.className='status-line err'; return; }
+
+  statusEl.textContent='Analizando el producto…'; statusEl.className='status-line';
+  document.getElementById('btnResearch').disabled = true;
+
+  try{
+    const promptText = researchPrompt(name, desc, audience, bgColor, referenceImages.length>0);
+    const parts = [...refParts(), {text: promptText}];
+    const data = await callGemini(TEXT_MODEL, {
+      contents:[{role:'user', parts}],
+      generationConfig:{ responseMimeType:'application/json', temperature:0.9 }
+    });
+    const raw = data.candidates[0].content.parts.find(p=>p.text).text;
+    const cleaned = raw.replace(/```json|```/g,'').trim();
+    researchData = JSON.parse(cleaned);
+    renderResearch(researchData.estudio);
+    renderTitulares(researchData.titulares);
+    renderTiktok(researchData.tiktok_textos);
+    renderPieces();
+    statusEl.textContent='Listo. Revisa todo abajo.'; statusEl.className='status-line ok';
+  }catch(e){
+    statusEl.textContent='Error: ' + e.message; statusEl.className='status-line err';
+  }finally{
+    document.getElementById('btnResearch').disabled = false;
+  }
+}
+
+function renderResearch(e){
+  const grid = document.getElementById('researchGrid');
+  grid.innerHTML = `
+    <div class="block"><h3>Público objetivo</h3><p>${e.publico_objetivo}</p></div>
+    <div class="block"><h3>Dolor principal</h3><p>${e.dolor_principal}</p></div>
+    <div class="block full"><h3>Beneficios clave</h3><ul>${e.beneficios_clave.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+    <div class="block"><h3>Objeciones comunes</h3><ul>${e.objeciones_comunes.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+    <div class="block"><h3>Gancho principal</h3><p>${e.gancho_principal}</p></div>
+    <div class="block full"><h3>Tono visual y paleta</h3><p>${e.tono_visual}</p>
+      <div class="swatches">${e.paleta_hex.map(c=>`<div class="swatch" style="background:${c}" title="${c}"></div>`).join('')}</div>
+    </div>`;
+  document.getElementById('researchCard').hidden = false;
+}
+
+function copyText(btn, text){
+  navigator.clipboard.writeText(text).then(()=>{
+    const old = btn.textContent;
+    btn.textContent = 'Copiado ✓';
+    setTimeout(()=>{ btn.textContent = old; }, 1500);
+  });
+}
+
+let _titulosCopy = [];
+let _tiktokCopy = [];
+
+function renderTitulares(list){
+  _titulosCopy = list.map(t => t.titulo + ' — ' + t.subtitulo);
+  const wrap = document.getElementById('titularesList');
+  wrap.innerHTML = list.map((t,i)=>`
+    <div class="titulo-card">
+      <div class="tn">${i+1}</div>
+      <div class="tt"><strong>${t.titulo}</strong><span>${t.subtitulo}</span></div>
+      <button class="btn secondary small" onclick="copyText(this, _titulosCopy[${i}])">Copiar</button>
+    </div>`).join('');
+}
+
+function renderTiktok(list){
+  _tiktokCopy = list.slice();
+  const wrap = document.getElementById('tiktokList');
+  wrap.innerHTML = list.map((t,i)=>`
+    <div class="tiktok-row">
+      <p>${t}</p>
+      <span class="charcount">${t.length}/100</span>
+      <button class="btn secondary small" onclick="copyText(this, _tiktokCopy[${i}])">Copiar</button>
+    </div>`).join('');
+}
+
+function orientationNote(ratio){
+  return ratio === '16:9'
+    ? ' Compose this specifically for a WIDE horizontal 16:9 layout: rearrange every element left-to-right for landscape, do not just crop a vertical design into a strip.'
+    : ' Compose this specifically for a TALL vertical 9:16 mobile layout, like an Instagram or TikTok story.';
+}
+
+function noWatermarkNote(){
+  return ' Do not add any watermark, logo, signature, or AI-tool brand mark anywhere in the image. No real celebrities or copyrighted characters.';
+}
+
+function refNote(hasRef){
+  return hasRef
+    ? 'Use the exact product shown in the attached reference photos: keep its real shape, label and colors, do not redesign it. Since multiple reference angles are attached, pick whichever angle fits this composition best — vary it from the angle used in the other pieces of this set instead of repeating the exact same pose every time.'
+    : 'Render a realistic, generic-looking version of this product based on its description.';
+}
+
+function paletteNote(estudio, bgColor){
+  const palette = (estudio && estudio.paleta_hex && estudio.paleta_hex.length) ? estudio.paleta_hex.join(', ') : 'warm, premium tones that fit the product';
+  return ` Color palette: ${palette}. The background should harmonize with this page background color (${bgColor}) without matching it exactly.`;
+}
+
+// ---- fixed, hardcoded prompt templates — the AI only fills in the short text fragments below ----
+
+function buildCoverPrompt(productName, gancho, estudio, bgColor, hasRef){
+  return `Create a high-impact, scroll-stopping advertisement image for a product called "${productName}". This must NOT look like a flat catalog product photo. ${refNote(hasRef)} Use a dramatic camera angle or a sense of motion (the product floating, tilted, or caught mid-action), strong directional lighting or soft radial light rays bursting from behind the product, and high contrast. Overlay one huge, bold headline across the image with this exact Spanish text: "${gancho}".${paletteNote(estudio,bgColor)}${orientationNote('9:16')}${noWatermarkNote()}`;
+}
+
+function buildInfoPrincipalPrompt(productName, items, estudio, bgColor, hasRef){
+  const list = (items||[]).map((it,i)=>`(${i+1}) a thin-line circular icon of a ${it.icono}, connected to the product with a thin dotted line, next to a text block with a bold uppercase short title "${it.titulo}" and a short line below it saying "${it.descripcion}"`).join('; ');
+  return `Create a circular benefits infographic for a product called "${productName}". ${refNote(hasRef)} Center the product on a warm gradient background with soft light rays radiating from behind it. Distribute ${(items||[]).length} icon callouts evenly around the product (left, right, top, bottom): ${list}. Add a bold banner strip at the very top with the product name and the large bold word "BENEFICIOS".${paletteNote(estudio,bgColor)}${orientationNote('9:16')}${noWatermarkNote()}`;
+}
+
+function buildInfoSecundariaPrompt(productName, items, estudio, bgColor, hasRef){
+  const list = (items||[]).map((it,i)=>`box ${i+1}: a small ${it.icono} icon at the top, a bold short title "${it.titulo}" below it, and a short line "${it.descripcion}" underneath`).join('; ');
+  return `Create a feature-grid infographic for a product called "${productName}", in a layout completely different from a circular icon diagram. ${refNote(hasRef)} Center the product on an elegant dark background. Arrange ${(items||[]).length} thin accent-colored bordered boxes in two columns around the product: ${list}. Do not use circular icons connected with lines — this must be a clean boxed grid layout instead.${paletteNote(estudio,bgColor)}${orientationNote('9:16')}${noWatermarkNote()}`;
+}
+
+function buildInfoSecundariaV2Prompt(productName, pasos, estudio, bgColor, hasRef){
+  const list = (pasos||[]).map((p,i)=>`Step ${i+1}: a large bold number "${i+1}", title "${p.titulo}", short line "${p.descripcion}"`).join('; ');
+  return `Create a numbered step-by-step infographic ("how it works" style) for a product called "${productName}", visually distinct from a circular icon diagram and from a boxed grid. ${refNote(hasRef)} Show the product in use or the process, arranged in a vertical cascading sequence of ${(pasos||[]).length} steps: ${list}. No circular connected icons, no boxed grid — only the numbered step sequence.${paletteNote(estudio,bgColor)}${orientationNote('9:16')}${noWatermarkNote()}`;
+}
+
+function buildPrecioPrompt(productName, priceSummaryText, estudio, bgColor, hasRef, ratio){
+  const summaryLine = priceSummaryText.replace(/\n/g,' ');
+  return `Create a bold pricing/offer card for a product called "${productName}". ${refNote(hasRef)} Show large, eye-catching price typography reflecting exactly this offer information (do not invent or recalculate any numbers, use them exactly as given): ${summaryLine}. Show each discounted price next to a crossed-out original price, with a discount-percentage badge. At the bottom, add a row of trust badges: the largest and most prominent one says "PAGO CONTRA ENTREGA", with smaller badges next to it saying "Envío seguro" and "Garantía de devolución". Use an attention-grabbing background that feels urgent and time-limited.${paletteNote(estudio,bgColor)}${orientationNote(ratio)}${noWatermarkNote()}`;
+}
+
+function buildReviewsPrompt(productName, reviews, estudio, bgColor, hasRef){
+  const list = (reviews||[]).map((r,i)=>`Card ${i+1}: reviewer name "${r.nombre}", 5 out of 5 stars, a "Compra verificada" verified-purchase badge, a recent date, and the review text "${r.comentario}"`).join('; ');
+  return `Create an image that visually imitates a screenshot of Spanish-language Amazon-style customer reviews for a product called "${productName}", with 4 review cards stacked vertically. ${list}. Use a clean, realistic e-commerce review UI style (white or light cards, star ratings, verified badge).${paletteNote(estudio,bgColor)}${orientationNote('9:16')}${noWatermarkNote()}`;
+}
+
+function renderPieces(){
+  const grid = document.getElementById('piecesGrid');
+  grid.innerHTML = '';
+
+  const productName = document.getElementById('prodName').value.trim();
+  const bgColor = document.getElementById('pageBgHex').value.trim();
+  const hasRef = referenceImages.length > 0;
+  const estudio = researchData.estudio;
+  const ci = researchData.contenido_imagenes;
+  const priceSummaryText = buildPriceSummary();
+
+  const promptMap = {
+    cover: buildCoverPrompt(productName, estudio.gancho_principal, estudio, bgColor, hasRef),
+    info_principal: buildInfoPrincipalPrompt(productName, ci.beneficios_principales, estudio, bgColor, hasRef),
+    info_secundaria: buildInfoSecundariaPrompt(productName, ci.items_secundarios, estudio, bgColor, hasRef),
+    info_secundaria_v2: buildInfoSecundariaV2Prompt(productName, ci.pasos_secundarios_v2, estudio, bgColor, hasRef),
+    precio_vertical: buildPrecioPrompt(productName, priceSummaryText, estudio, bgColor, hasRef, '9:16'),
+    precio_horizontal: buildPrecioPrompt(productName, priceSummaryText, estudio, bgColor, hasRef, '16:9'),
+    reviews: buildReviewsPrompt(productName, ci.reviews, estudio, bgColor, hasRef),
+  };
+
+  PIECES.forEach(p=>{
+    const full = promptMap[p.key] || '';
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.id = 'piece-' + p.key;
+    el.innerHTML = `
+      <div class="ptitle"><strong>${p.label}</strong><span class="ratio-badge">${p.ratio}</span></div>
+      <textarea id="prompt-${p.key}">${full}</textarea>
+      <div class="preview-row">
+        <div class="frame ${p.frame}" id="frame-${p.key}"><div class="empty">sin generar</div></div>
+        <div class="piece-actions">
+          <div class="only-api"><button class="btn secondary small" data-key="${p.key}" data-ratio="${p.ratio}" onclick="generateOne(this)">Generar</button></div>
+          <div class="only-manual">
+            <label style="margin:0;font-size:11.5px;">Sube la imagen que te dio el chat</label>
+            <input type="file" accept="image/*" data-key="${p.key}" onchange="handlePieceUpload(this)">
+          </div>
+          <a class="dl disabled" id="dl-${p.key}">Descargar PNG</a>
+          <span class="piece-status" id="status-${p.key}"></span>
+        </div>
+      </div>`;
+    grid.appendChild(el);
+  });
+  document.getElementById('piecesCard').hidden = false;
+  refreshMegaPrompt();
+}
+
+async function generateImage(promptText, ratio){
+  const model = selectedModel();
+  const imageConfig = { aspectRatio: ratio };
+  if(model !== 'gemini-2.5-flash-image'){ imageConfig.imageSize = selectedSize(); }
+  const parts = [...refParts(), {text: promptText}];
+  const data = await callGemini(model, {
+    contents:[{role:'user', parts}],
+    generationConfig:{ responseModalities:['IMAGE'], imageConfig }
+  });
+  const resultParts = data.candidates[0].content.parts;
+  const imgPart = resultParts.find(p => p.inlineData && p.inlineData.data);
+  if(!imgPart) throw new Error('El modelo no devolvió una imagen, intenta de nuevo.');
+  return `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+}
+
+// El sitio destino (Funelish u otro) carga más rápido si las imágenes pesan poco.
+// Por eso, además de recortar, achicamos el lado más largo y reconvertimos a WebP
+// (o JPEG si el navegador no soporta WebP) en vez de dejarlas en PNG sin comprimir.
+const WEB_MAX_DIM = 1280;
+
+function pickOptimizedFormat(canvas){
+  let out = canvas.toDataURL('image/webp', 0.82);
+  if(!out.startsWith('data:image/webp')){
+    out = canvas.toDataURL('image/jpeg', 0.85);
+  }
+  return out;
+}
+
+function extensionFor(dataUrl){
+  if(dataUrl.startsWith('data:image/webp')) return 'webp';
+  if(dataUrl.startsWith('data:image/jpeg')) return 'jpg';
+  return 'png';
+}
+
+function optimizeImage(dataUrl, cropPct){
+  return new Promise((resolve)=>{
+    const img = new Image();
+    img.onload = function(){
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const cutPx = cropPct > 0 ? Math.round(h * (cropPct/100)) : 0;
+      const croppedH = Math.max(1, h - cutPx);
+
+      let outW = w, outH = croppedH;
+      const longerSide = Math.max(outW, outH);
+      if(longerSide > WEB_MAX_DIM){
+        const scale = WEB_MAX_DIM / longerSide;
+        outW = Math.round(outW * scale);
+        outH = Math.round(outH * scale);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outW; canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, croppedH, 0, 0, outW, outH);
+      resolve(pickOptimizedFormat(canvas));
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function generateOne(btn){
+  const key = btn.dataset ? btn.dataset.key : btn;
+  const piece = PIECES.find(p=>p.key===key);
+  const statusEl = document.getElementById('status-' + key);
+  const frameEl = document.getElementById('frame-' + key);
+  const dlEl = document.getElementById('dl-' + key);
+  const promptText = document.getElementById('prompt-' + key).value;
+
+  if(typeof btn === 'object') btn.disabled = true;
+  statusEl.textContent = 'generando…'; statusEl.className = 'piece-status';
+
+  try{
+    let dataUrl = await generateImage(promptText, piece.ratio);
+    const autoCrop = document.getElementById('autoCropEnable').checked;
+    const pct = autoCrop ? (Number(document.getElementById('autoCropPct').value) || 0) : 0;
+    dataUrl = await optimizeImage(dataUrl, pct);
+    frameEl.innerHTML = `<img src="${dataUrl}" alt="${key}">`;
+    dlEl.href = dataUrl;
+    dlEl.setAttribute('download', key + '.' + extensionFor(dataUrl));
+    dlEl.classList.remove('disabled');
+    statusEl.textContent = 'listo ✓'; statusEl.className = 'piece-status ok';
+  }catch(e){
+    statusEl.textContent = 'error: ' + e.message; statusEl.className = 'piece-status err';
+  }finally{
+    if(typeof btn === 'object') btn.disabled = false;
+  }
+}
+
+async function generateAll(){
+  const allStatus = document.getElementById('allStatus');
+  const btnAll = document.getElementById('btnGenAll');
+  btnAll.disabled = true;
+  for(let i=0;i<PIECES.length;i++){
+    const p = PIECES[i];
+    allStatus.textContent = `Generando ${i+1} de ${PIECES.length}: ${p.label}…`;
+    allStatus.className = 'status-line';
+    await generateOne({key:p.key, ratio:p.ratio, disabled:false, dataset:{key:p.key, ratio:p.ratio}});
+    if(i < PIECES.length - 1) await sleep(4000);
+  }
+  allStatus.textContent = 'Tanda completa. Revisa cada tarjeta y regenera si alguna falló.';
+  allStatus.className = 'status-line ok';
+  btnAll.disabled = false;
+}
+
+// ---------- mode switch: API automática vs. copiar-pegar al chat ----------
+let currentMode = 'api';
+
+const PLATFORMS = {
+  gemini: {
+    label: 'Gemini',
+    url: 'https://gemini.google.com/app',
+    hint: 'Pega el prompt en una conversación nueva en gemini.google.com (cuenta normal, gratis) y adjunta ahí tus fotos de referencia. Gemini suele poder darte las 7 imágenes en una sola respuesta.',
+    intro: 'Quiero que generes 7 imágenes para un funnel de ventas, cada una como una imagen independiente, todas dentro de esta misma conversación y en este orden exacto.\nAntes de cada imagen, escribe ÚNICAMENTE como texto normal de chat (NUNCA dentro de los píxeles de la imagen) un encabezado corto, por ejemplo: "1. PORTADA". La imagen en sí debe contener SOLO lo descrito en su propio prompt — no dibujes, no escribas y no incluyas ese encabezado, el número de la pieza, ni ningún texto adicional dentro de la imagen. No agregues marcas de agua, logos ni firmas dentro de las imágenes.',
+    outro: 'Genera las 7 en este orden dentro de esta misma respuesta. Si no puedes generarlas todas de una vez, genera primero las que sí puedas y dime exactamente cuáles faltan para pedírtelas enseguida en un segundo mensaje.'
+  },
+  chatgpt: {
+    label: 'ChatGPT',
+    url: 'https://chatgpt.com/',
+    hint: 'El plan gratuito de ChatGPT solo da unas pocas imágenes por día, así que aquí le pides una pieza a la vez: genera la 1, y cuando esté lista escríbele "siguiente" para que continúe con la 2, y así hasta la 7 (puede que algunas las tengas que pedir otro día).',
+    intro: 'Quiero que generes 7 imágenes para un funnel de ventas, una por una, en este orden exacto. Tu límite gratuito de imágenes por día es bajo, así que vas a generar solo una por mensaje: yo te voy a decir "siguiente" para que pases a la próxima.\nAntes de cada imagen, escribe el encabezado (ejemplo "1. PORTADA") solo como texto normal de chat, nunca dentro de los píxeles de la imagen. La imagen en sí debe contener SOLO lo descrito en su propio prompt, sin marcas de agua, logos ni firmas.',
+    outro: 'Empieza generando solo la pieza número 1 de la lista de arriba. Cuando te escriba "siguiente", continúa con la número 2, y así hasta la 7.'
+  },
+  metaai: {
+    label: 'Meta AI',
+    url: 'https://www.meta.ai/',
+    hint: 'Meta AI suele entregar varias variantes por cada prompt y siempre agrega su propio logo a las imágenes gratuitas — usa la herramienta de recorte del paso 06 para quitarlo. Aquí también le pides una pieza a la vez.',
+    intro: 'Quiero que generes 7 imágenes para un funnel de ventas, una por una, en este orden exacto. Vas a generar varias variantes por cada una; yo elijo la mejor antes de pasar a la siguiente.\nNo incluyas ningún encabezado, número de pieza ni texto adicional dentro de los píxeles de la imagen — la imagen debe contener SOLO lo descrito en su propio prompt.',
+    outro: 'Empieza generando solo la pieza número 1 de la lista de arriba. Cuando te escriba "siguiente", continúa con la número 2, y así hasta la 7.'
+  }
+};
+
+function currentPlatform(){
+  return PLATFORMS[document.getElementById('manualPlatform').value];
+}
+
+function updatePlatformLink(){
+  const platform = currentPlatform();
+  document.getElementById('platformHint').textContent = platform.hint;
+  const a = document.getElementById('openPlatformLink');
+  a.href = platform.url;
+  a.textContent = 'Abrir ' + platform.label + ' →';
+}
+
+document.getElementById('manualPlatform').addEventListener('change', function(){
+  updatePlatformLink();
+  refreshMegaPrompt();
+});
+
+function setMode(mode){
+  currentMode = mode;
+  document.body.classList.toggle('mode-manual', mode === 'manual');
+  document.getElementById('modeApiBtn').classList.toggle('active', mode === 'api');
+  document.getElementById('modeManualBtn').classList.toggle('active', mode === 'manual');
+  document.getElementById('exportCard').hidden = (mode !== 'manual');
+  document.getElementById('btnGenAll').style.display = (mode === 'api') ? 'inline-block' : 'none';
+  document.getElementById('autoCropEnable').checked = (mode === 'manual');
+  if(mode === 'manual'){ updatePlatformLink(); refreshMegaPrompt(); }
+}
+
+function refreshMegaPrompt(){
+  if(!researchData) return;
+  const platform = currentPlatform();
+  const lines = [];
+  lines.push(platform.intro);
+  if(referenceImages.length > 0){
+    lines.push(`Adjunto a este mensaje ${referenceImages.length} foto(s) reales del producto desde distintos ángulos: úsalas para que el producto se vea siempre igual e identificable, pero variando el ángulo o encuadre entre piezas en vez de repetir la misma pose en todas las imágenes.`);
+  }
+  lines.push('');
+  PIECES.forEach((p,i)=>{
+    const promptEl = document.getElementById('prompt-' + p.key);
+    const promptText = promptEl ? promptEl.value : '';
+    lines.push(`${i+1}. ${p.label.toUpperCase()} (formato ${p.ratio})`);
+    lines.push(promptText);
+    lines.push('');
+  });
+  lines.push(platform.outro);
+  const el = document.getElementById('megaPrompt');
+  if(el) el.value = lines.join('\n');
+}
+
+function copyMegaPrompt(btn){
+  copyText(btn, document.getElementById('megaPrompt').value);
+}
+
+async function handlePieceUpload(inputEl){
+  const key = inputEl.dataset.key;
+  const file = inputEl.files[0];
+  if(!file) return;
+  const statusEl = document.getElementById('status-' + key);
+  const frameEl = document.getElementById('frame-' + key);
+  const dlEl = document.getElementById('dl-' + key);
+  statusEl.textContent = 'procesando…'; statusEl.className = 'piece-status';
+  try{
+    let dataUrl = await fileToDataUrl(file);
+    const autoCrop = document.getElementById('autoCropEnable').checked;
+    const pct = autoCrop ? (Number(document.getElementById('autoCropPct').value) || 0) : 0;
+    dataUrl = await optimizeImage(dataUrl, pct);
+    frameEl.innerHTML = `<img src="${dataUrl}" alt="${key}">`;
+    dlEl.href = dataUrl;
+    dlEl.setAttribute('download', key + '.' + extensionFor(dataUrl));
+    dlEl.classList.remove('disabled');
+    statusEl.textContent = 'lista ✓'; statusEl.className = 'piece-status ok';
+  }catch(e){
+    statusEl.textContent = 'error: ' + e.message; statusEl.className = 'piece-status err';
+  }
+}
+
+document.getElementById('btnVerify').addEventListener('click', verifyKey);
+document.getElementById('btnResearch').addEventListener('click', runResearch);
+document.getElementById('btnGenAll').addEventListener('click', generateAll);
+
+// ---- manual crop tool ----
+let cropImg = null;
+document.getElementById('cropFile').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    cropImg = new Image();
+    cropImg.onload = function(){
+      document.getElementById('cropWrap').style.display = 'block';
+      document.getElementById('cropSlider').value = 0;
+      document.getElementById('cropPct').textContent = '0';
+      drawCrop(0);
+    };
+    cropImg.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function optimizeCanvas(sourceCanvas){
+  const w = sourceCanvas.width, h = sourceCanvas.height;
+  let outW = w, outH = h;
+  const longerSide = Math.max(w, h);
+  if(longerSide > WEB_MAX_DIM){
+    const scale = WEB_MAX_DIM / longerSide;
+    outW = Math.round(w * scale);
+    outH = Math.round(h * scale);
+  }
+  if(outW === w && outH === h) return pickOptimizedFormat(sourceCanvas);
+  const out = document.createElement('canvas');
+  out.width = outW; out.height = outH;
+  out.getContext('2d').drawImage(sourceCanvas, 0, 0, w, h, 0, 0, outW, outH);
+  return pickOptimizedFormat(out);
+}
+
+function drawCrop(pct){
+  if(!cropImg) return;
+  const canvas = document.getElementById('cropCanvas');
+  const w = cropImg.naturalWidth, h = cropImg.naturalHeight;
+  const cutPx = Math.round(h * (pct/100));
+  const newH = Math.max(1, h - cutPx);
+  canvas.width = w; canvas.height = newH;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(cropImg, 0, 0, w, newH, 0, 0, w, newH);
+  const optimized = optimizeCanvas(canvas);
+  const dl = document.getElementById('cropDownload');
+  dl.href = optimized;
+  dl.setAttribute('download', 'recortada.' + extensionFor(optimized));
+}
+
+document.getElementById('cropSlider').addEventListener('input', function(e){
+  document.getElementById('cropPct').textContent = e.target.value;
+  drawCrop(Number(e.target.value));
+});
+document.getElementById('btnAutoCropOnce').addEventListener('click', function(){
+  document.getElementById('cropSlider').value = 6;
+  document.getElementById('cropPct').textContent = '6';
+  drawCrop(6);
+});
+</script>
+</body>
+</html>
