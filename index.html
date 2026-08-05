@@ -6,6 +6,7 @@
 <title>Generador de imágenes para funnels — Nano Banana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root{
     --bg:#0A0A09;
@@ -147,6 +148,23 @@
   input[type=file]{font-size:12.5px;color:var(--text-dim);}
 
   footer.fine{margin-top:30px;color:var(--text-dim);font-size:12px;font-family:var(--font-mono);}
+  /* ---- step 07: portadas de oferta ---- */
+  .oc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  @media(max-width:560px){.oc-grid{grid-template-columns:1fr;}}
+  .oc-cell{background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;}
+  .oc-badges{display:flex;gap:6px;padding:9px 10px;flex-wrap:wrap;border-bottom:1px solid var(--line);}
+  .oc-badge{font-family:var(--font-mono);font-size:10px;padding:3px 7px;border-radius:4px;font-weight:600;letter-spacing:.02em;}
+  .oc-badge.qty{background:#26220D;color:#C8B84A;}
+  .oc-badge.disc{background:var(--err-dim);color:var(--err);}
+  .oc-img-wrap{aspect-ratio:1/1;background:#E4E0D8;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .oc-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .oc-spinner{width:22px;height:22px;border:3px solid #ccc;border-top-color:#555;border-radius:50%;animation:ocsp .8s linear infinite;}
+  @keyframes ocsp{to{transform:rotate(360deg);}}
+  .oc-cell-actions{padding:9px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);}
+  .oc-prompt-block{background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+  .oc-ph{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .oc-ph .oc-title{flex:1;font-family:var(--font-display);font-size:14px;min-width:80px;}
+  .oc-pre{margin:0;padding:11px 12px;font-family:var(--font-mono);font-size:11.5px;white-space:pre-wrap;word-break:break-word;color:var(--text-dim);max-height:170px;overflow:auto;}
 </style>
 </head>
 <body>
@@ -157,7 +175,7 @@
     <h1>Generador de imágenes para funnels</h1>
     <p class="sub">Pega tu clave de la API de Gemini, describe el producto, define los precios y la app hace el estudio de mercado, el copy de la página, los textos de TikTok y las 7 piezas visuales del funnel.</p>
     <div class="pipeline">
-      <span>01 Clave</span><span>02 Producto</span><span>03 Precios</span><span>04 Estudio y copy</span><span>05 Imágenes</span><span>06 Recorte</span>
+      <span>01 Clave</span><span>02 Producto</span><span>03 Precios</span><span>04 Estudio y copy</span><span>05 Imágenes</span><span>06 Recorte</span><span>07 Portadas oferta</span>
     </div>
   </header>
 
@@ -275,13 +293,14 @@
       </div>
     </div>
 
-    <p class="hint" style="margin-top:14px;">En modo API las imágenes no llevan el logo visible de Gemini (solo el sellado invisible SynthID, que no se ve ni afecta el uso). En modo manual, la plataforma que elijas suele dejar su logo, por eso el recorte automático viene activado al elegir ese modo. En los dos modos, cada imagen se reduce de peso automáticamente (achicada y convertida a WebP/JPEG) para que cargue rápido al subirla a tu sitio, recortes o no el margen.</p>
+    <p class="hint" style="margin-top:14px;">Todos los prompts le piden a la IA que deje un margen blanco vacío en el 18% inferior de la imagen — exactamente ahí es donde Gemini (y otras IAs) ponen su logo. El recorte automático lo elimina al descargar. También se reduce el peso de cada imagen (WebP/JPEG) para que tu sitio cargue rápido.</p>
     <div class="autocrop-row">
-      <label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="autoCropEnable"> Recortar automáticamente el margen inferior</label>
-      <span>%:</span><input type="number" id="autoCropPct" min="0" max="30" value="6">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="autoCropEnable" checked> Recortar automáticamente el margen inferior</label>
+      <span>%:</span><input type="number" id="autoCropPct" min="0" max="30" value="18">
     </div>
     <div class="actions">
       <button class="btn" id="btnGenAll">Generar todas</button>
+      <button class="btn secondary" id="btnDownloadZip" onclick="downloadAllZip(this)">Descargar todo en ZIP</button>
       <span class="status-line" id="allStatus"></span>
     </div>
     <div class="pieces-grid" id="piecesGrid"></div>
@@ -308,6 +327,41 @@
         </div>
       </div>
     </details>
+  </section>
+
+  <!-- STEP 07: PORTADAS DE OFERTA -->
+  <section class="card" id="offerCoversCard">
+    <div class="card-label">07</div>
+    <h2>Portadas de oferta (imagen cuadrada)</h2>
+    <p class="hint">Una imagen cuadrada 1:1 por cada nivel de precio definido en el paso 03, lista para marketplace, carrusel o WhatsApp. Lee automáticamente tus precios y la foto del producto cargada en el paso 02. No depende del estudio de mercado — puedes usarla sola.</p>
+
+    <div class="mode-toggle" style="margin:14px 0 0;">
+      <button class="mode-btn active" id="ocTabPrompt" onclick="ocSetTab('prompt')">Copiar prompt (gratis)</button>
+      <button class="mode-btn" id="ocTabApi" onclick="ocSetTab('api')">Generar aquí con API</button>
+    </div>
+
+    <!-- Prompt pane -->
+    <div id="ocPromptPane" style="margin-top:14px;">
+      <p class="hint" style="margin:0 0 10px;">Copia este prompt único, pégalo en Gemini o ChatGPT y <strong>adjunta ahí tus fotos del producto</strong>. El chat te dará todas las portadas de oferta en una sola respuesta.</p>
+      <div class="actions" style="margin-bottom:0;">
+        <button class="btn secondary small" onclick="ocRenderPrompts()">Actualizar desde precios</button>
+        <button class="btn small" id="ocCopyMegaBtn" onclick="ocCopyMega(this)">Copiar prompt único</button>
+        <a class="link" href="https://gemini.google.com/app" target="_blank" rel="noopener" id="ocPlatformLink">Abrir Gemini →</a>
+      </div>
+      <p id="ocEmptyHintP" class="hint" style="margin-top:10px;display:none;">Llena los precios en el paso 03 para ver el prompt.</p>
+      <textarea id="ocMegaPrompt" readonly style="min-height:140px;font-family:var(--font-mono);font-size:12px;margin-top:12px;"></textarea>
+    </div>
+
+    <!-- API pane -->
+    <div id="ocApiPane" style="display:none;margin-top:14px;">
+      <div class="actions" style="margin-bottom:0;">
+        <button class="btn" id="ocGenBtn" onclick="ocGenerateAll()">Generar todas las portadas</button>
+        <button class="btn secondary" id="ocZipBtn" onclick="ocDownloadZip(this)">Descargar todo en ZIP</button>
+        <span class="status-line" id="ocStatus"></span>
+      </div>
+      <p id="ocEmptyHintA" class="hint" style="margin-top:10px;display:none;">Llena los precios en el paso 03 para generar.</p>
+      <div id="ocGrid" class="oc-grid"></div>
+    </div>
   </section>
 
   <footer class="fine">
@@ -539,7 +593,7 @@ Instrucciones para "contenido_imagenes" — IMPORTANTE: estos textos se van a in
 
 Instrucciones para "titulares": 5 pares de título + subtítulo en español, en una secuencia lógica de página (1. gancho/atención, 2. el problema, 3. la solución/beneficio principal, 4. diferenciador o cómo funciona, 5. urgencia/llamado a la acción). Títulos llamativos y cortos, subtítulos que aterricen el beneficio de forma fácil de leer.
 
-Instrucciones para "tiktok_textos": 8 textos publicitarios en español, cada uno de MÁXIMO 100 caracteres (cuenta los caracteres), variados en ángulo (urgencia, beneficio directo, curiosidad, prueba social, problema-solución, oferta), que vendan el producto.`;
+Instrucciones para "tiktok_textos": 8 textos publicitarios en español, cada uno de MÁXIMO 100 caracteres (cuenta los caracteres), variados en ángulo (urgencia, beneficio directo, curiosidad, prueba social, problema-solución, oferta), que vendan el producto. PROHIBIDO usar emojis, símbolos de cualquier tipo y el símbolo # (hashtags). Solo texto plano, sin caracteres especiales.`;
 }
 
 async function runResearch(){
@@ -632,7 +686,7 @@ function orientationNote(ratio){
 }
 
 function noWatermarkNote(){
-  return ' Do not add any watermark, logo, signature, or AI-tool brand mark anywhere in the image. No real celebrities or copyrighted characters.';
+  return ' Do not add any watermark, logo, signature, or AI-tool brand mark anywhere in the image. No real celebrities or copyrighted characters. CRITICAL: The bottom 18% of the image must be a completely solid plain WHITE horizontal bar with absolutely NO content, text, graphics, icons, patterns, or design elements of any kind — it must be 100% blank white. All design content must fit within the top 82% of the image.';
 }
 
 function refNote(hasRef){
@@ -715,6 +769,7 @@ function renderPieces(){
             <input type="file" accept="image/*" data-key="${p.key}" onchange="handlePieceUpload(this)">
           </div>
           <a class="dl disabled" id="dl-${p.key}">Descargar PNG</a>
+          <button class="btn secondary small" id="cropbtn-${p.key}" style="display:none" onclick="openCropModal('${p.key}')">Ajustar recorte</button>
           <span class="piece-status" id="status-${p.key}"></span>
         </div>
       </div>`;
@@ -739,10 +794,8 @@ async function generateImage(promptText, ratio){
   return `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
 }
 
-// El sitio destino (Funelish u otro) carga más rápido si las imágenes pesan poco.
-// Por eso, además de recortar, achicamos el lado más largo y reconvertimos a WebP
-// (o JPEG si el navegador no soporta WebP) en vez de dejarlas en PNG sin comprimir.
 const WEB_MAX_DIM = 1280;
+const pieceRawData = {}; // key -> raw dataUrl before any crop/optimization
 
 function pickOptimizedFormat(canvas){
   let out = canvas.toDataURL('image/webp', 0.82);
@@ -796,14 +849,17 @@ async function generateOne(btn){
   statusEl.textContent = 'generando…'; statusEl.className = 'piece-status';
 
   try{
-    let dataUrl = await generateImage(promptText, piece.ratio);
+    let rawDataUrl = await generateImage(promptText, piece.ratio);
+    pieceRawData[key] = rawDataUrl; // keep original for interactive crop
     const autoCrop = document.getElementById('autoCropEnable').checked;
     const pct = autoCrop ? (Number(document.getElementById('autoCropPct').value) || 0) : 0;
-    dataUrl = await optimizeImage(dataUrl, pct);
+    const dataUrl = await optimizeImage(rawDataUrl, pct);
     frameEl.innerHTML = `<img src="${dataUrl}" alt="${key}">`;
     dlEl.href = dataUrl;
     dlEl.setAttribute('download', key + '.' + extensionFor(dataUrl));
     dlEl.classList.remove('disabled');
+    const cb = document.getElementById('cropbtn-' + key);
+    if(cb) cb.style.display = 'inline-block';
     statusEl.textContent = 'listo ✓'; statusEl.className = 'piece-status ok';
   }catch(e){
     statusEl.textContent = 'error: ' + e.message; statusEl.className = 'piece-status err';
@@ -826,6 +882,55 @@ async function generateAll(){
   allStatus.textContent = 'Tanda completa. Revisa cada tarjeta y regenera si alguna falló.';
   allStatus.className = 'status-line ok';
   btnAll.disabled = false;
+}
+
+async function downloadAllZip(btn){
+  const allStatus = document.getElementById('allStatus');
+  const productName = (document.getElementById('prodName').value.trim() || 'producto')
+    .replace(/[\\/:*?"<>|]/g, '').trim().substring(0, 60);
+
+  const ready = PIECES.filter(p => {
+    const dl = document.getElementById('dl-' + p.key);
+    return dl && !dl.classList.contains('disabled') && dl.href && dl.href !== window.location.href;
+  });
+
+  if(ready.length === 0){
+    allStatus.textContent = 'Genera al menos una imagen antes de descargar el ZIP.';
+    allStatus.className = 'status-line err';
+    return;
+  }
+
+  btn.disabled = true;
+  allStatus.textContent = `Empaquetando ${ready.length} imagen(es)…`;
+  allStatus.className = 'status-line';
+
+  try{
+    const zip = new JSZip();
+    const folder = zip.folder(productName);
+    for(const p of ready){
+      const dlEl = document.getElementById('dl-' + p.key);
+      const dataUrl = dlEl.href;
+      const ext = extensionFor(dataUrl);
+      const base64 = dataUrl.split(',')[1];
+      folder.file(p.key + '.' + ext, base64, {base64: true});
+    }
+    const blob = await zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = productName + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=> URL.revokeObjectURL(url), 5000);
+    allStatus.textContent = `ZIP descargado con ${ready.length} imagen(es) en la carpeta "${productName}".`;
+    allStatus.className = 'status-line ok';
+  }catch(e){
+    allStatus.textContent = 'Error al crear el ZIP: ' + e.message;
+    allStatus.className = 'status-line err';
+  }finally{
+    btn.disabled = false;
+  }
 }
 
 // ---------- mode switch: API automática vs. copiar-pegar al chat ----------
@@ -870,6 +975,10 @@ function updatePlatformLink(){
 document.getElementById('manualPlatform').addEventListener('change', function(){
   updatePlatformLink();
   refreshMegaPrompt();
+  // sync offer covers link
+  const p = currentPlatform();
+  const ocLink = document.getElementById('ocPlatformLink');
+  if(ocLink){ ocLink.href = p.url; ocLink.textContent = 'Abrir ' + p.label + ' →'; }
 });
 
 function setMode(mode){
@@ -879,7 +988,7 @@ function setMode(mode){
   document.getElementById('modeManualBtn').classList.toggle('active', mode === 'manual');
   document.getElementById('exportCard').hidden = (mode !== 'manual');
   document.getElementById('btnGenAll').style.display = (mode === 'api') ? 'inline-block' : 'none';
-  document.getElementById('autoCropEnable').checked = (mode === 'manual');
+  document.getElementById('autoCropEnable').checked = true;
   if(mode === 'manual'){ updatePlatformLink(); refreshMegaPrompt(); }
 }
 
@@ -917,14 +1026,17 @@ async function handlePieceUpload(inputEl){
   const dlEl = document.getElementById('dl-' + key);
   statusEl.textContent = 'procesando…'; statusEl.className = 'piece-status';
   try{
-    let dataUrl = await fileToDataUrl(file);
+    let rawDataUrl = await fileToDataUrl(file);
+    pieceRawData[key] = rawDataUrl;
     const autoCrop = document.getElementById('autoCropEnable').checked;
     const pct = autoCrop ? (Number(document.getElementById('autoCropPct').value) || 0) : 0;
-    dataUrl = await optimizeImage(dataUrl, pct);
+    const dataUrl = await optimizeImage(rawDataUrl, pct);
     frameEl.innerHTML = `<img src="${dataUrl}" alt="${key}">`;
     dlEl.href = dataUrl;
     dlEl.setAttribute('download', key + '.' + extensionFor(dataUrl));
     dlEl.classList.remove('disabled');
+    const cb = document.getElementById('cropbtn-' + key);
+    if(cb) cb.style.display = 'inline-block';
     statusEl.textContent = 'lista ✓'; statusEl.className = 'piece-status ok';
   }catch(e){
     statusEl.textContent = 'error: ' + e.message; statusEl.className = 'piece-status err';
@@ -975,11 +1087,32 @@ function drawCrop(pct){
   const canvas = document.getElementById('cropCanvas');
   const w = cropImg.naturalWidth, h = cropImg.naturalHeight;
   const cutPx = Math.round(h * (pct/100));
-  const newH = Math.max(1, h - cutPx);
-  canvas.width = w; canvas.height = newH;
+  const keepH = Math.max(1, h - cutPx);
+
+  // show full image in preview with a red guide line showing the cut
+  canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(cropImg, 0, 0, w, newH, 0, 0, w, newH);
-  const optimized = optimizeCanvas(canvas);
+  ctx.drawImage(cropImg, 0, 0);
+  if(cutPx > 0){
+    // dim the region that will be removed
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, keepH, w, cutPx);
+    // draw a red cut line
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = Math.max(2, Math.round(w / 200));
+    ctx.setLineDash([Math.round(w/40), Math.round(w/80)]);
+    ctx.beginPath();
+    ctx.moveTo(0, keepH);
+    ctx.lineTo(w, keepH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // the actual download crops only the bottom
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = w; outCanvas.height = keepH;
+  outCanvas.getContext('2d').drawImage(cropImg, 0, 0, w, keepH, 0, 0, w, keepH);
+  const optimized = optimizeCanvas(outCanvas);
   const dl = document.getElementById('cropDownload');
   dl.href = optimized;
   dl.setAttribute('download', 'recortada.' + extensionFor(optimized));
@@ -995,5 +1128,328 @@ document.getElementById('btnAutoCropOnce').addEventListener('click', function(){
   drawCrop(6);
 });
 </script>
+<script>
+// ============================================================
+//  STEP 07 — Portadas de oferta (cuadradas 1:1)
+// ============================================================
+let ocCurrentTab = 'prompt';
+const _ocRaw = {};
+
+function ocSetTab(tab){
+  ocCurrentTab = tab;
+  document.getElementById('ocTabPrompt').classList.toggle('active', tab==='prompt');
+  document.getElementById('ocTabApi').classList.toggle('active', tab==='api');
+  document.getElementById('ocPromptPane').style.display = tab==='prompt' ? 'block' : 'none';
+  document.getElementById('ocApiPane').style.display   = tab==='api'    ? 'block' : 'none';
+  if(tab==='prompt') ocRenderPrompts(); else ocRenderApiGrid();
+}
+
+function ocGetTiers(){
+  const orig = parseMoney(document.getElementById('originalPrice').value);
+  const tiers = [];
+  for(let i=1;i<=4;i++){
+    const qtyRaw   = document.getElementById('tierQty'+i).value.trim();
+    const priceRaw = document.getElementById('tierPrice'+i).value.trim();
+    if(!qtyRaw||!priceRaw) continue;
+    const q = parseFloat(qtyRaw), p = parseMoney(priceRaw);
+    if(isNaN(q)||isNaN(p)||q<=0||p<=0) continue;
+    let normal=null,disc=null;
+    if(!isNaN(orig)&&orig>0){normal=orig*q;disc=Math.max(0,Math.round((1-p/normal)*100));}
+    tiers.push({q,p,normal,disc});
+  }
+  return tiers;
+}
+
+function ocQtyText(q){return q===1?'1 UNIDAD':q+' UNIDADES';}
+function ocFmt(n){return n==null||isNaN(n)?'':(Math.round(n*100)/100).toFixed(2);}
+
+function ocBuildPrompt(tier){
+  const prod=(document.getElementById('prodName').value.trim())||'el producto';
+  const L=[];
+  L.push('Crea una imagen publicitaria de PORTADA DE OFERTA para vender '+prod+'. Usa la foto del producto adjunta como referencia exacta: respeta su forma, color, etiquetas y todos los detalles reales del producto.');
+  L.push('');
+  if(tier.q>1){L.push('CANTIDAD (muy importante): muestra EXACTAMENTE '+tier.q+' unidades del MISMO producto de la foto, idénticas entre sí, agrupadas de forma ordenada y atractiva. No muestres solo una unidad.');}
+  else{L.push('CANTIDAD: muestra 1 unidad del producto de la foto, centrada.');}
+  L.push('');
+  L.push('FORMATO: imagen perfectamente CUADRADA (relación 1:1), con FONDO COMPLETAMENTE BLANCO, liso y limpio. Producto(s) centrados con una sombra suave y realista debajo.');
+  L.push('');
+  L.push('TEXTOS DE LA OFERTA (nítidos, bien escritos, sin faltas de ortografía):');
+  if(tier.disc!=null&&tier.disc>0){L.push('• Un sticker circular rojo grande y llamativo con el texto: "'+tier.disc+'% OFF".');}
+  else{L.push('• Un sticker circular rojo grande y llamativo con el texto: "OFERTA".');}
+  L.push('• Una etiqueta bien visible con la cantidad: "'+ocQtyText(tier.q)+'".');
+  L.push('• El precio de oferta en grande y destacado: "$'+ocFmt(tier.p)+'".');
+  if(tier.normal!=null&&tier.normal>tier.p){L.push('• El precio normal TACHADO, más pequeño, al lado: "$'+ocFmt(tier.normal)+'".');}
+  L.push('');
+  L.push('ESTILO: e-commerce / marketplace moderno y profesional; etiquetas en rojo y amarillo sobre el fondo blanco; tipografía gruesa y muy legible; composición equilibrada y lista para publicar. Sin marcas de agua ni logos ajenos.');
+  return L.join('\n');
+}
+
+function ocBuildMegaPrompt(tiers){
+  const prod=(document.getElementById('prodName').value.trim())||'el producto';
+  const n=tiers.length;
+  const L=[];
+  L.push(`Quiero que generes ${n} imágenes de PORTADA DE OFERTA para vender ${prod}, una por cada nivel de precio que te describo abajo. Genera las ${n} en esta misma respuesta, en orden, una tras otra. Antes de cada imagen escribe solo como texto de chat (NUNCA dentro de los píxeles) el número y nombre de la portada, por ejemplo: "1. PORTADA 1 UNIDAD". La imagen en sí no debe llevar ese encabezado, número ni ningún texto ajeno a su propio prompt. No agregues marcas de agua, logos ni firmas dentro de las imágenes.`);
+  L.push('');
+  L.push('Usa la foto del producto adjunta como referencia exacta para TODAS las imágenes: respeta su forma, color, etiquetas y detalles reales. Varía el ángulo del producto entre portadas para que no parezcan todas iguales.');
+  L.push('');
+  L.push('FORMATO DE TODAS LAS IMÁGENES: perfectamente CUADRADA (relación 1:1), fondo COMPLETAMENTE BLANCO, liso y limpio. Producto(s) centrados con sombra suave y realista debajo.');
+  L.push('');
+  tiers.forEach((tier,i)=>{
+    L.push(`--- IMAGEN ${i+1} de ${n} ---`);
+    if(tier.q>1){L.push(`CANTIDAD: muestra EXACTAMENTE ${tier.q} unidades del MISMO producto, idénticas entre sí, agrupadas de forma ordenada y atractiva.`);}
+    else{L.push('CANTIDAD: muestra 1 unidad del producto, centrada.');}
+    L.push('TEXTOS:');
+    if(tier.disc!=null&&tier.disc>0){L.push(`• Sticker circular rojo grande: "${tier.disc}% OFF"`);}
+    else{L.push('• Sticker circular rojo grande: "OFERTA"');}
+    L.push(`• Etiqueta de cantidad: "${ocQtyText(tier.q)}"`);
+    L.push(`• Precio de oferta en grande y destacado: "$${ocFmt(tier.p)}"`);
+    if(tier.normal!=null&&tier.normal>tier.p){L.push(`• Precio normal TACHADO más pequeño al lado: "$${ocFmt(tier.normal)}"`);}
+    L.push('');
+  });
+  L.push('ESTILO DE TODAS: e-commerce / marketplace moderno y profesional; etiquetas en rojo y amarillo sobre fondo blanco; tipografía gruesa y muy legible; composición equilibrada y lista para publicar.');
+  L.push('');
+  L.push(`Genera las ${n} imágenes en este orden dentro de esta misma respuesta. Si no puedes generarlas todas de una vez, dime cuáles faltan y las pido en el siguiente mensaje.`);
+  return L.join('\n');
+}
+
+function ocRenderPrompts(){
+  const tiers=ocGetTiers();
+  const hint=document.getElementById('ocEmptyHintP');
+  const ta=document.getElementById('ocMegaPrompt');
+  if(tiers.length===0){hint.style.display='block';ta.value='';return;}
+  hint.style.display='none';
+  ta.value=ocBuildMegaPrompt(tiers);
+}
+
+function ocCopyMega(btn){
+  const ta=document.getElementById('ocMegaPrompt');
+  if(!ta.value){ocRenderPrompts();}
+  copyText(btn,ta.value||'Llena los precios en el paso 03 primero.');
+}
+
+function ocRenderApiGrid(){
+  const tiers=ocGetTiers();
+  const grid=document.getElementById('ocGrid');
+  const hintA=document.getElementById('ocEmptyHintA');
+  grid.innerHTML='';
+  if(tiers.length===0){hintA.style.display='block';return;}
+  hintA.style.display='none';
+  tiers.forEach((tier,i)=>{
+    const discText=(tier.disc!=null&&tier.disc>0)?tier.disc+'% OFF':'Oferta';
+    const cell=document.createElement('div'); cell.className='oc-cell';
+    cell.innerHTML=`<div class="oc-badges"><span class="oc-badge qty">${ocQtyText(tier.q)}</span><span class="oc-badge disc">${discText}</span></div><div class="oc-img-wrap" id="oc-img-${i}"><span class="piece-status" style="padding:10px;">sin generar</span></div><div class="oc-cell-actions"><a class="dl disabled" id="oc-dl-${i}">Descargar</a><button class="btn secondary small" id="oc-cropbtn-${i}" style="display:none" onclick="ocOpenCrop(${i})">Ajustar recorte</button><span class="piece-status" id="oc-status-${i}"></span></div>`;
+    grid.appendChild(cell);
+  });
+}
+
+async function ocGenerateAll(){
+  if(!apiKey()){const s=document.getElementById('ocStatus');s.textContent='Falta la API key (paso 01).';s.className='status-line err';return;}
+  ocRenderApiGrid();
+  const tiers=ocGetTiers();
+  if(tiers.length===0) return;
+  const btn=document.getElementById('ocGenBtn');
+  const statusEl=document.getElementById('ocStatus');
+  btn.disabled=true;
+  const productImg=referenceImages[0]||null;
+  for(let i=0;i<tiers.length;i++){
+    statusEl.textContent=`Generando portada ${i+1} de ${tiers.length}…`;statusEl.className='status-line';
+    const wrap=document.getElementById('oc-img-'+i);
+    const dlEl=document.getElementById('oc-dl-'+i);
+    const cellSt=document.getElementById('oc-status-'+i);
+    wrap.innerHTML='<div class="oc-spinner"></div>';
+    try{
+      const prompt=ocBuildPrompt(tiers[i]);
+      const parts=[];
+      if(productImg) parts.push({inlineData:{mimeType:productImg.mimeType,data:productImg.data}});
+      parts.push({text:prompt});
+      const model=selectedModel();
+      const data=await callGemini(model,{contents:[{role:'user',parts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:'1:1'}}});
+      const imgPart=data.candidates[0].content.parts.find(p=>p.inlineData&&p.inlineData.data);
+      if(!imgPart) throw new Error('No se recibió imagen.');
+      const rawUrl=`data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+      _ocRaw[i]=rawUrl;
+      const optimized=await optimizeImage(rawUrl,0);
+      const ext=extensionFor(optimized);
+      wrap.innerHTML=`<img src="${optimized}" alt="Portada ${i+1}">`;
+      dlEl.href=optimized;dlEl.setAttribute('download',`portada-oferta-${i+1}.${ext}`);dlEl.classList.remove('disabled');
+      document.getElementById('oc-cropbtn-'+i).style.display='inline-block';
+      cellSt.textContent='lista ✓';cellSt.className='piece-status ok';
+    }catch(e){
+      wrap.innerHTML=`<div style="padding:12px;font-size:12px;color:var(--err);">${e.message}</div>`;
+      cellSt.textContent='error';cellSt.className='piece-status err';
+    }
+    if(i<tiers.length-1) await sleep(3000);
+  }
+  statusEl.textContent='Listo. Descarga o ajusta el recorte de cada portada.';statusEl.className='status-line ok';
+  btn.disabled=false;
+}
+
+function ocOpenCrop(i){
+  const raw=_ocRaw[i];
+  if(!raw){alert('Genera la imagen primero.');return;}
+  const tempKey='__oc__'+i;
+  pieceRawData[tempKey]=raw;
+  window._cmCallback=function(optimizedUrl,ext){
+    document.getElementById('oc-img-'+i).innerHTML=`<img src="${optimizedUrl}" alt="Portada ${i+1}">`;
+    const dl=document.getElementById('oc-dl-'+i);
+    dl.href=optimizedUrl;dl.setAttribute('download',`portada-oferta-${i+1}.${ext||'webp'}`);dl.classList.remove('disabled');
+  };
+  openCropModal(tempKey);
+}
+
+async function ocDownloadZip(btn){
+  const tiers=ocGetTiers();
+  const statusEl=document.getElementById('ocStatus');
+  const ready=tiers.map((_,i)=>{const dl=document.getElementById('oc-dl-'+i);return(dl&&!dl.classList.contains('disabled')&&dl.href&&dl.href!==window.location.href)?{i,dl}:null;}).filter(Boolean);
+  if(ready.length===0){statusEl.textContent='No hay portadas generadas todavía.';statusEl.className='status-line err';return;}
+  btn.disabled=true;statusEl.textContent=`Empaquetando ${ready.length} portada(s)…`;statusEl.className='status-line';
+  try{
+    const zip=new JSZip();
+    const prodName=(document.getElementById('prodName').value.trim()||'portadas').replace(/[\\/:\*\?"<>|]/g,'').substring(0,50);
+    const folder=zip.folder(prodName+' — portadas oferta');
+    for(const {i,dl} of ready){const dataUrl=dl.href;const ext=extensionFor(dataUrl);folder.file(`portada-oferta-${i+1}.${ext}`,dataUrl.split(',')[1],{base64:true});}
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=prodName+'-portadas.zip';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    statusEl.textContent=`ZIP descargado con ${ready.length} portada(s).`;statusEl.className='status-line ok';
+  }catch(e){statusEl.textContent='Error: '+e.message;statusEl.className='status-line err';}
+  finally{btn.disabled=false;}
+}
+</script>
+
+<!-- Interactive crop modal -->
+<div id="cmOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;width:100%;max-width:540px;display:flex;flex-direction:column;gap:12px;max-height:96vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-family:var(--font-display);font-size:18px;">Ajustar recorte</strong>
+      <button class="btn secondary small" onclick="closeCropModal()">✕</button>
+    </div>
+    <p class="hint" style="margin:0;">Arrastra la línea roja para elegir exactamente dónde cortar. La zona oscura de abajo se elimina.</p>
+    <canvas id="cmCanvas" style="display:block;margin:0 auto;max-width:100%;border-radius:4px;touch-action:none;cursor:ns-resize;"></canvas>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span id="cmInfo" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);"></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn secondary small" onclick="closeCropModal()">Cancelar</button>
+        <button class="btn small" onclick="applyCropModal()">Aplicar y guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Interactive per-piece crop modal ----
+const cm = { key:null, img:null, lineY:0, natW:0, natH:0, dragging:false, scale:1 };
+
+function openCropModal(key){
+  const raw = pieceRawData[key];
+  if(!raw){ alert('Genera o sube la imagen primero.'); return; }
+  cm.key = key;
+  const img = new Image();
+  img.onload = function(){
+    cm.img = img; cm.natW = img.naturalWidth; cm.natH = img.naturalHeight;
+    // default cut line at 82% height (where the white bar starts)
+    cm.lineY = Math.round(img.naturalHeight * 0.82);
+    const canvas = document.getElementById('cmCanvas');
+    const maxW = Math.min(480, window.innerWidth - 48);
+    const maxH = Math.floor(window.innerHeight * 0.60);
+    let cW = maxW, cH = Math.round(img.naturalHeight * maxW / img.naturalWidth);
+    if(cH > maxH){ cH = maxH; cW = Math.round(img.naturalWidth * maxH / img.naturalHeight); }
+    canvas.width = cW; canvas.height = cH;
+    cm.scale = cW / img.naturalWidth;
+    redrawCM();
+    document.getElementById('cmOverlay').style.display = 'flex';
+  };
+  img.src = raw;
+}
+
+function closeCropModal(){
+  document.getElementById('cmOverlay').style.display = 'none';
+  cm.img = null; cm.key = null;
+}
+
+function redrawCM(){
+  const canvas = document.getElementById('cmCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(cm.img, 0, 0, canvas.width, canvas.height);
+  const lineYc = Math.round(cm.lineY * cm.scale);
+  // dim the region to be removed
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, lineYc, canvas.width, canvas.height - lineYc);
+  // grab zone highlight
+  ctx.fillStyle = 'rgba(255,59,48,0.18)';
+  ctx.fillRect(0, lineYc - 14, canvas.width, 28);
+  // red dashed cut line
+  ctx.strokeStyle = '#ff3b30';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([12, 6]);
+  ctx.beginPath(); ctx.moveTo(0, lineYc); ctx.lineTo(canvas.width, lineYc); ctx.stroke();
+  ctx.setLineDash([]);
+  // scissors icon text label
+  const fs = Math.max(11, Math.round(canvas.width / 30));
+  ctx.font = `bold ${fs}px monospace`;
+  ctx.fillStyle = '#ff3b30';
+  const label = `✂  cortar aquí · se eliminan ${Math.round((1-cm.lineY/cm.natH)*100)}% inferiores`;
+  const labelY = lineYc > 28 ? lineYc - 8 : lineYc + fs + 6;
+  ctx.fillText(label, 8, labelY);
+  // update info
+  document.getElementById('cmInfo').textContent = `${cm.natW} × ${cm.lineY}px guardados de ${cm.natW} × ${cm.natH}px original`;
+}
+
+function cmCanvasY(e){
+  const canvas = document.getElementById('cmCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const rawY = (clientY - rect.top) * (canvas.height / rect.height);
+  return Math.max(20, Math.min(canvas.height - 4, rawY));
+}
+
+function cmDown(e){ e.preventDefault(); cm.dragging = true; cmDragTo(e); }
+function cmMove(e){ if(!cm.dragging) return; e.preventDefault(); cmDragTo(e); }
+function cmUp(){ cm.dragging = false; }
+function cmDragTo(e){
+  cm.lineY = Math.max(20, Math.min(cm.natH - 4, Math.round(cmCanvasY(e) / cm.scale)));
+  redrawCM();
+}
+
+async function applyCropModal(){
+  const {img, lineY, natW, key} = cm;
+  if(!img || !key) return;
+  const statusEl = document.getElementById('status-' + key);
+  if(statusEl) { statusEl.textContent = 'aplicando…'; statusEl.className = 'piece-status'; }
+  try{
+    const out = document.createElement('canvas');
+    out.width = natW; out.height = lineY;
+    out.getContext('2d').drawImage(img, 0, 0, natW, lineY, 0, 0, natW, lineY);
+    const optimized = optimizeCanvas(out);
+    const ext = extensionFor(optimized);
+    // custom callback (used by offer covers)
+    if(window._cmCallback){ window._cmCallback(optimized, ext); window._cmCallback = null; closeCropModal(); return; }
+    // default: update piece card
+    document.getElementById('frame-' + key).innerHTML = `<img src="${optimized}" alt="${key}">`;
+    const dlEl = document.getElementById('dl-' + key);
+    dlEl.href = optimized; dlEl.setAttribute('download', key + '.' + ext);
+    dlEl.classList.remove('disabled');
+    if(statusEl){ statusEl.textContent = 'recorte aplicado ✓'; statusEl.className = 'piece-status ok'; }
+    closeCropModal();
+  }catch(err){
+    if(statusEl){ statusEl.textContent = 'error: ' + err.message; statusEl.className = 'piece-status err'; }
+  }
+}
+
+const cmCanvas = document.getElementById('cmCanvas');
+cmCanvas.addEventListener('mousedown',  cmDown);
+cmCanvas.addEventListener('mousemove',  cmMove);
+cmCanvas.addEventListener('mouseup',    cmUp);
+cmCanvas.addEventListener('mouseleave', cmUp);
+cmCanvas.addEventListener('touchstart', cmDown, {passive:false});
+cmCanvas.addEventListener('touchmove',  cmMove, {passive:false});
+cmCanvas.addEventListener('touchend',   cmUp);
+// close on overlay click (outside the card)
+document.getElementById('cmOverlay').addEventListener('click', function(e){ if(e.target===this) closeCropModal(); });
+</script>
 </body>
+</html>
 </html>
